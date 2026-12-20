@@ -56,17 +56,23 @@ while True:
         log("Radio cable not found, waiting...", True)
         time.sleep(2)
         continue
+    real = None
     try:
         real = serial.Serial(port, args.baud, timeout=0.02, write_timeout=1.0)
         real.rts = True
         real.dtr = False
+        real.reset_input_buffer()
+        virt.reset_input_buffer()
     except Exception as e:
-        log(f"Failed to open {port}: {e}, retrying...", True)
+        if real is not None:
+            try:
+                real.close()
+            except Exception as close_error:
+                log(f"Cleanup failed: {close_error}", True)
+        log(f"Failed to initialize {port}: {e}, retrying...", True)
         time.sleep(2)
         continue
 
-    real.reset_input_buffer()
-    virt.reset_input_buffer()
     log(f"Bridge up: {args.virtual} <-> {port} (RTS=HIGH, DTR=LOW)", True)
     stop = threading.Event()
 
